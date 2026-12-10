@@ -1,6 +1,6 @@
 print("[SQL] start")
 --==================================================================
--- SQL Panel — build 17
+-- SQL Panel — build 18
 --==================================================================
 local Players            = game:GetService("Players")
 local RunService         = game:GetService("RunService")
@@ -35,25 +35,16 @@ if getgenv().SQLPanelConns then
     for _, c in ipairs(getgenv().SQLPanelConns) do pcall(function() c:Disconnect() end) end
 end
 getgenv().SQLPanelConns = {}
-local function keep(c) table.insert(getgenv().SQLPanelConns, c) return c end
+local function keep(conn) table.insert(getgenv().SQLPanelConns, conn) return conn end
 for _, a in ipairs({"SQLToggle","SQLSnap"}) do pcall(function() CAS:UnbindAction(a) end) end
 for _, n in ipairs({"SQLAim","SQLInvis","SQLGod","SQLPost"}) do pcall(function() RunService:UnbindFromRenderStep(n) end) end
 
 local C = {
-    bg = Color3.fromRGB(13,14,18), side = Color3.fromRGB(19,21,26), card = Color3.fromRGB(24,26,32),
-    card2 = Color3.fromRGB(33,36,44), stroke = Color3.fromRGB(44,48,58), txt = Color3.fromRGB(240,243,249),
-    txtDim = Color3.fromRGB(136,143,158), accent = Color3.fromRGB(94,140,255),
-    accent2 = Color3.fromRGB(164,92,255), green = Color3.fromRGB(52,211,153),
-    red = Color3.fromRGB(255,86,74), gold = Color3.fromRGB(255,201,71),
+    bg = Color3.fromRGB(18,18,21), side = Color3.fromRGB(23,23,27), card = Color3.fromRGB(30,30,35),
+    card2 = Color3.fromRGB(40,40,46), stroke = Color3.fromRGB(54,54,62), txt = Color3.fromRGB(240,240,246),
+    txtDim = Color3.fromRGB(140,140,152), accent = Color3.fromRGB(88,120,255),
+    green = Color3.fromRGB(48,209,88), red = Color3.fromRGB(255,72,60), gold = Color3.fromRGB(255,200,0),
 }
-
-local function grad(o, c1, c2, rot)
-    local g = Instance.new("UIGradient")
-    g.Color = ColorSequence.new(c1, c2)
-    g.Rotation = rot or 90
-    g.Parent = o
-    return g
-end
 
 local function new(class, props, parent)
     local o = Instance.new(class)
@@ -62,28 +53,20 @@ local function new(class, props, parent)
     return o
 end
 local function corner(o, r) return new("UICorner", {CornerRadius = UDim.new(0, r or 10)}, o) end
-local function stroke(o, col, t, a) return new("UIStroke", {Color = col or C.stroke, Thickness = t or 1, Transparency = a or 0.35}, o) end
-local function pad(o, l, r, t, b)
-    return new("UIPadding", {PaddingLeft = UDim.new(0, l or 0), PaddingRight = UDim.new(0, r or 0),
-        PaddingTop = UDim.new(0, t or 0), PaddingBottom = UDim.new(0, b or 0)}, o)
-end
+local function stroke(o, col, t) return new("UIStroke", {Color = col or C.stroke, Thickness = t or 1}, o) end
 
 local gui
 local function notify(text, isErr)
     if not gui then return end
-    local box = new("Frame", {Size = UDim2.fromOffset(300,38), Position = UDim2.new(0.5,-150,1,-54),
+    local box = new("Frame", {Size = UDim2.fromOffset(300,36), Position = UDim2.new(0.5,-150,1,-50),
         BackgroundColor3 = C.card2, BorderSizePixel = 0, ZIndex = 60}, gui)
-    corner(box, 11); stroke(box, isErr and C.red or C.accent, 1.4, 0.1)
-    local mark = new("Frame", {Size = UDim2.fromOffset(3,20), Position = UDim2.fromOffset(10,9),
-        BackgroundColor3 = isErr and C.red or C.accent, BorderSizePixel = 0, ZIndex = 61}, box)
-    corner(mark, 2)
-    new("TextLabel", {Size = UDim2.new(1,-30,1,0), Position = UDim2.fromOffset(21,0), BackgroundTransparency = 1,
-        Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.txt, Text = text, TextWrapped = true,
-        TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61}, box)
-    TweenService:Create(box, TweenInfo.new(0.24, Enum.EasingStyle.Quint), {Position = UDim2.new(0.5,-150,1,-104)}):Play()
-    task.delay(2.5, function()
+    corner(box, 10); stroke(box, isErr and C.red or C.accent, 1)
+    new("TextLabel", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Font = Enum.Font.GothamMedium,
+        TextSize = 12, TextColor3 = C.txt, Text = text, TextWrapped = true, ZIndex = 61}, box)
+    TweenService:Create(box, TweenInfo.new(0.22), {Position = UDim2.new(0.5,-150,1,-96)}):Play()
+    task.delay(2.3, function()
         if box and box.Parent then
-            local t = TweenService:Create(box, TweenInfo.new(0.2), {Position = UDim2.new(0.5,-150,1,-54)})
+            local t = TweenService:Create(box, TweenInfo.new(0.22), {Position = UDim2.new(0.5,-150,1,-50)})
             t:Play(); t.Completed:Wait(); box:Destroy()
         end
     end)
@@ -95,7 +78,7 @@ local function makeGui(name)
     g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     g.IgnoreGuiInset = true
     local ok = pcall(function() g.Parent = game:GetService("CoreGui") end)
-    if not ok or not g.Parent then pcall(function() g.Parent = LP:WaitForChild("PlayerGui", 5) end) end
+    if not ok then g.Parent = LP:WaitForChild("PlayerGui") end
     return g
 end
 
@@ -103,14 +86,10 @@ gui = makeGui("SQLPanel"); getgenv().SQLPanelGui = gui
 local guiBtn = makeGui("SQLPanelBtn"); getgenv().SQLPanelBtn = guiBtn; guiBtn.Enabled = false
 local aimGui = makeGui("SQLAim"); getgenv().SQLAimGui = aimGui; aimGui.DisplayOrder = 20
 
---============================== SHELL ==============================
-local shadow = new("Frame", {Size = UDim2.fromOffset(700,540), Position = UDim2.new(0.5,-350,0.5,-266),
-    BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.55, BorderSizePixel = 0}, gui)
-corner(shadow, 18)
-
-local win = new("Frame", {Size = UDim2.fromOffset(700,540), Position = UDim2.new(0.5,-350,0.5,-270),
+--============================== UI ==================================
+local win = new("Frame", {Size = UDim2.fromOffset(680,520), Position = UDim2.new(0.5,-340,0.5,-260),
     BackgroundColor3 = C.bg, BorderSizePixel = 0}, gui)
-corner(win, 18); stroke(win, C.stroke, 1, 0.45)
+corner(win, 16); stroke(win, C.stroke, 1)
 
 local menuOpen = true
 local clickHide = 0
@@ -120,7 +99,6 @@ local function setMenu(v)
     menuOpen = v
     gui.Enabled = v
     guiBtn.Enabled = not v
-    shadow.Visible = v
     if not v then
         clickHide = 0
         if clickHideTimer then task.cancel(clickHideTimer); clickHideTimer = nil end
@@ -145,58 +123,36 @@ local function showAfterClick(hidden)
     end)
 end
 
-local reopen = new("TextButton", {Size = UDim2.fromOffset(50,50), Position = UDim2.new(1,-72,0.5,0),
+local reopen = new("TextButton", {Size = UDim2.fromOffset(46,46), Position = UDim2.new(1,-64,0.5,0),
     AnchorPoint = Vector2.new(0,0.5), BackgroundColor3 = C.accent, BorderSizePixel = 0,
-    Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Color3.new(1,1,1), Text = "F2"}, guiBtn)
-corner(reopen, 25); stroke(reopen, C.accent2, 1.6, 0.1)
-grad(reopen, C.accent, C.accent2, 135)
+    Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = C.txt, Text = "SQL"}, guiBtn)
+corner(reopen, 23); stroke(reopen, C.stroke, 1)
 reopen.MouseButton1Click:Connect(function() setMenu(true) end)
 
---============================== HEADER =============================
-local header = new("Frame", {Size = UDim2.new(1,0,0,62), BackgroundColor3 = C.side, BorderSizePixel = 0}, win)
-corner(header, 18)
-new("Frame", {Size = UDim2.new(1,0,0,24), Position = UDim2.new(0,0,0,38), BackgroundColor3 = C.side, BorderSizePixel = 0}, header)
-local hLine = new("Frame", {Size = UDim2.new(1,0,0,2), Position = UDim2.new(0,0,1,-2), BorderSizePixel = 0}, header)
-local hGrad = grad(hLine, C.accent, C.accent2, 0)
-hGrad.Transparency = NumberSequence.new({
-    NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.55, 0.6),
-    NumberSequenceKeypoint.new(1, 1)})
+local header = new("Frame", {Size = UDim2.new(1,0,0,54), BackgroundColor3 = C.side, BorderSizePixel = 0}, win)
+corner(header, 16)
+new("Frame", {Size = UDim2.new(1,0,0,18), Position = UDim2.new(0,0,0,36), BackgroundColor3 = C.side, BorderSizePixel = 0}, header)
+new("Frame", {Size = UDim2.new(1,0,0,2), Position = UDim2.new(0,0,1,-1), BackgroundColor3 = C.accent, BorderSizePixel = 0}, header)
 
-local logo = new("Frame", {Size = UDim2.fromOffset(36,36), Position = UDim2.fromOffset(18,13),
-    BackgroundColor3 = C.accent, BorderSizePixel = 0}, header)
-corner(logo, 11); grad(logo, C.accent, C.accent2, 135)
-new("TextLabel", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack,
-    TextSize = 13, TextColor3 = Color3.new(1,1,1), Text = "SQL"}, logo)
+new("TextLabel", {Size = UDim2.fromOffset(60,26), Position = UDim2.fromOffset(18,14), BackgroundTransparency = 1,
+    Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = C.accent, Text = "SQL", TextXAlignment = Enum.TextXAlignment.Left}, header)
+new("TextLabel", {Size = UDim2.fromOffset(200,26), Position = UDim2.fromOffset(58,15), BackgroundTransparency = 1,
+    Font = Enum.Font.Gotham, TextSize = 11, TextColor3 = C.txtDim, Text = "build 18  ·  F2", TextXAlignment = Enum.TextXAlignment.Left}, header)
 
-local titleLbl = new("TextLabel", {Size = UDim2.fromOffset(240,18), Position = UDim2.fromOffset(62,14),
-    BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = C.txt,
-    Text = "Panel", TextXAlignment = Enum.TextXAlignment.Left}, header)
-grad(titleLbl, C.txt, C.txtDim, 0)
+local closeBtn = new("TextButton", {Size = UDim2.fromOffset(28,28), Position = UDim2.new(1,-38,0,13),
+    BackgroundColor3 = C.card2, BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 14,
+    TextColor3 = C.txt, Text = "×"}, header)
+corner(closeBtn, 14)
+closeBtn.MouseButton1Click:Connect(function() setMenu(false) end)
 
-new("TextLabel", {Size = UDim2.fromOffset(240,14), Position = UDim2.fromOffset(62,32), BackgroundTransparency = 1,
-    Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = C.txtDim, Text = "build 17  ·  F2",
-    TextXAlignment = Enum.TextXAlignment.Left}, header)
-
-local function hBtn(text, x, cb)
-    local b = new("TextButton", {Size = UDim2.fromOffset(30,30), Position = UDim2.new(1,x,0,16),
-        BackgroundColor3 = C.card, BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 14,
-        TextColor3 = C.txtDim, Text = text, AutoButtonColor = false}, header)
-    corner(b, 15); stroke(b, C.stroke, 1, 0.4)
-    b.MouseEnter:Connect(function()
-        TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = C.card2, TextColor3 = C.txt}):Play()
-    end)
-    b.MouseLeave:Connect(function()
-        TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = C.card, TextColor3 = C.txtDim}):Play()
-    end)
-    b.MouseButton1Click:Connect(function() pcall(cb) end)
-    return b
-end
-hBtn("×", -40, function() setMenu(false) end)
-local minBtn = hBtn("–", -76, function()
-    local mini = win.Size.Y.Offset < 100
-    win.Size = mini and UDim2.fromOffset(700,540) or UDim2.fromOffset(700,62)
-    shadow.Size = win.Size
-    minBtn.Text = mini and "–" or "+"
+local minBtn = new("TextButton", {Size = UDim2.fromOffset(28,28), Position = UDim2.new(1,-72,0,13),
+    BackgroundColor3 = C.card2, BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 14,
+    TextColor3 = C.txt, Text = "–"}, header)
+corner(minBtn, 14)
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    win.Size = minimized and UDim2.fromOffset(680,54) or UDim2.fromOffset(680,520)
 end)
 
 do
@@ -210,7 +166,6 @@ do
         if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
             win.Position = UDim2.new(origin.X.Scale, origin.X.Offset + (i.Position.X - start.X),
                                      origin.Y.Scale, origin.Y.Offset + (i.Position.Y - start.Y))
-            shadow.Position = win.Position + UDim2.fromOffset(0,4)
         end
     end))
     keep(UIS.InputEnded:Connect(function(i)
@@ -218,53 +173,43 @@ do
     end))
 end
 
---============================== LAYOUT =============================
-local sidebar = new("Frame", {Size = UDim2.new(0,158,1,-84), Position = UDim2.new(0,12,0,74),
+local sidebar = new("Frame", {Size = UDim2.new(0,152,1,-70), Position = UDim2.new(0,10,0,62),
     BackgroundTransparency = 1}, win)
 new("UIListLayout", {Padding = UDim.new(0,4), SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
 
-local content = new("Frame", {Size = UDim2.new(1,-196,1,-84), Position = UDim2.new(0,186,0,74),
+local content = new("Frame", {Size = UDim2.new(1,-186,1,-70), Position = UDim2.new(0,176,0,62),
     BackgroundTransparency = 1}, win)
 
---============================== WIDGETS ============================
 local function makeButton(parent, text, cb, accent)
-    local b = new("TextButton", {Size = UDim2.new(1,0,0,34), BackgroundColor3 = accent or C.card,
+    local b = new("TextButton", {Size = UDim2.new(1,0,0,32), BackgroundColor3 = accent or C.card,
         BorderSizePixel = 0, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.txt,
         Text = text, AutoButtonColor = false}, parent)
-    corner(b, 10); stroke(b, C.stroke, 1, 0.35)
-    b.MouseEnter:Connect(function()
-        TweenService:Create(b, TweenInfo.new(0.13), {BackgroundColor3 = C.card2, TextColor3 = Color3.new(1,1,1)}):Play()
-    end)
-    b.MouseLeave:Connect(function()
-        TweenService:Create(b, TweenInfo.new(0.13), {BackgroundColor3 = accent or C.card, TextColor3 = C.txt}):Play()
-    end)
+    corner(b, 9); stroke(b, C.stroke, 1)
+    b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = C.card2}):Play() end)
+    b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = accent or C.card}):Play() end)
     b.MouseButton1Click:Connect(function() pcall(cb) end)
     return b
 end
 
 local function makeToggle(parent, text, default, cb)
     local st = default or false
-    local holder = new("Frame", {Size = UDim2.new(1,0,0,38), BackgroundColor3 = C.card, BorderSizePixel = 0}, parent)
-    corner(holder, 10); stroke(holder)
-    new("TextLabel", {Size = UDim2.new(1,-66,1,0), Position = UDim2.fromOffset(13,0), BackgroundTransparency = 1,
+    local holder = new("Frame", {Size = UDim2.new(1,0,0,36), BackgroundColor3 = C.card, BorderSizePixel = 0}, parent)
+    corner(holder, 9); stroke(holder)
+    new("TextLabel", {Size = UDim2.new(1,-64,1,0), Position = UDim2.fromOffset(12,0), BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.txt, Text = text,
         TextXAlignment = Enum.TextXAlignment.Left}, holder)
-    local pill = new("Frame", {Size = UDim2.fromOffset(40,20), Position = UDim2.new(1,-54,0.5,-10),
+    local pill = new("Frame", {Size = UDim2.fromOffset(40,20), Position = UDim2.new(1,-52,0.5,-10),
         BackgroundColor3 = C.card2, BorderSizePixel = 0}, holder)
     corner(pill, 10)
-    local pillGrad = grad(pill, C.accent, C.accent2, 0)
-    pillGrad.Enabled = false
     local knob = new("Frame", {Size = UDim2.fromOffset(16,16), Position = UDim2.new(0,2,0.5,-8),
-        BackgroundColor3 = C.txtDim, BorderSizePixel = 0}, holder)
+        BackgroundColor3 = C.txt, BorderSizePixel = 0}, holder)
     corner(knob, 8)
     local btn = new("TextButton", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = ""}, holder)
     local function set(v)
         st = v
-        pillGrad.Enabled = v
-        pill.BackgroundColor3 = v and C.accent or C.card2
-        TweenService:Create(knob, TweenInfo.new(0.16),
-            {Position = v and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8),
-             BackgroundColor3 = v and Color3.new(1,1,1) or C.txtDim}):Play()
+        TweenService:Create(pill, TweenInfo.new(0.15), {BackgroundColor3 = v and C.accent or C.card2}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15),
+            {Position = v and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8)}):Play()
         pcall(cb, v)
     end
     btn.MouseButton1Click:Connect(function() set(not st) end)
@@ -272,28 +217,24 @@ local function makeToggle(parent, text, default, cb)
 end
 
 local function makeSlider(parent, text, min, max, default, cb)
-    local holder = new("Frame", {Size = UDim2.new(1,0,0,48), BackgroundColor3 = C.card, BorderSizePixel = 0}, parent)
-    corner(holder, 10); stroke(holder)
-    local lbl = new("TextLabel", {Size = UDim2.new(1,-26,0,18), Position = UDim2.fromOffset(13,7),
+    local holder = new("Frame", {Size = UDim2.new(1,0,0,46), BackgroundColor3 = C.card, BorderSizePixel = 0}, parent)
+    corner(holder, 9); stroke(holder)
+    local lbl = new("TextLabel", {Size = UDim2.new(1,-24,0,18), Position = UDim2.fromOffset(12,6),
         BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.txt,
         Text = text .. "   " .. tostring(default), TextXAlignment = Enum.TextXAlignment.Left}, holder)
-    local track = new("Frame", {Size = UDim2.new(1,-26,0,5), Position = UDim2.new(0,13,0,32),
+    local track = new("Frame", {Size = UDim2.new(1,-24,0,5), Position = UDim2.new(0,12,0,30),
         BackgroundColor3 = C.card2, BorderSizePixel = 0}, holder)
     corner(track, 3)
     local fill = new("Frame", {Size = UDim2.fromScale((default-min)/(max-min),1), BackgroundColor3 = C.accent,
         BorderSizePixel = 0}, track)
-    corner(fill, 3); grad(fill, C.accent, C.accent2, 0)
-    local knobDot = new("Frame", {Size = UDim2.fromOffset(9,9), Position = UDim2.new((default-min)/(max-min),-4.5,0.5,-4.5),
-        BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0}, track)
-    corner(knobDot, 5)
-    local hit = new("TextButton", {Size = UDim2.new(1,0,0,20), Position = UDim2.new(0,0,0,24),
+    corner(fill, 3)
+    local hit = new("TextButton", {Size = UDim2.new(1,0,0,18), Position = UDim2.new(0,0,0,22),
         BackgroundTransparency = 1, Text = ""}, holder)
     local sliding = false
     local function apply(x)
         local a = math.clamp((x - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
         local v = math.floor(min + (max-min) * a + 0.5)
         fill.Size = UDim2.fromScale(a,1)
-        knobDot.Position = UDim2.new(a,-4.5,0.5,-4.5)
         lbl.Text = text .. "   " .. tostring(v)
         pcall(cb, v)
     end
@@ -310,69 +251,48 @@ local function makeSlider(parent, text, min, max, default, cb)
 end
 
 local function makeTextBox(parent, placeholder, default, cb)
-    local box = new("TextBox", {Size = UDim2.new(1,0,0,34), BackgroundColor3 = C.card, BorderSizePixel = 0,
+    local box = new("TextBox", {Size = UDim2.new(1,0,0,32), BackgroundColor3 = C.card, BorderSizePixel = 0,
         Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = C.txt, PlaceholderText = placeholder,
         PlaceholderColor3 = C.txtDim, Text = default or "", ClearTextOnFocus = false,
         TextXAlignment = Enum.TextXAlignment.Left}, parent)
-    corner(box, 10); stroke(box)
-    pad(box, 12, 12, 0, 0)
+    corner(box, 9); stroke(box)
+    new("UIPadding", {PaddingLeft = UDim.new(0,10), PaddingRight = UDim.new(0,10)}, box)
     box.FocusLost:Connect(function() pcall(cb, box.Text) end)
     return box
 end
 
 local function makeLabel(parent, text)
-    return new("TextLabel", {Size = UDim2.new(1,0,0,44), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
+    return new("TextLabel", {Size = UDim2.new(1,0,0,40), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
         TextSize = 11, TextColor3 = C.txtDim, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
         Text = text}, parent)
 end
 
 local function makeTitle(page, text)
-    local row = new("Frame", {Size = UDim2.new(1,0,0,20), BackgroundTransparency = 1}, page)
-    local bar = new("Frame", {Size = UDim2.fromOffset(3,11), Position = UDim2.fromOffset(0,5),
-        BorderSizePixel = 0}, row)
-    corner(bar, 2); grad(bar, C.accent, C.accent2, 90)
-    new("TextLabel", {Size = UDim2.new(1,-12,1,0), Position = UDim2.fromOffset(11,0), BackgroundTransparency = 1,
-        Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = C.txtDim, Text = text:upper(),
-        TextXAlignment = Enum.TextXAlignment.Left}, row)
-    return row
+    return new("TextLabel", {Size = UDim2.new(1,0,0,20), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
+        TextSize = 12, TextColor3 = C.txtDim, Text = text:upper(), TextXAlignment = Enum.TextXAlignment.Left}, page)
 end
 
-local pages, tabBtns, tabBars = {}, {}, {}
+local pages, tabBtns = {}, {}
 local function addTab(name, order)
     local btn = new("TextButton", {Size = UDim2.new(1,0,0,34), BackgroundColor3 = C.side, BorderSizePixel = 0,
         Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.txtDim, Text = name,
-        TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false, LayoutOrder = order}, sidebar)
-    corner(btn, 10)
-    pad(btn, 14, 0, 0, 0)
-    local bar = new("Frame", {Size = UDim2.fromOffset(3,16), Position = UDim2.new(0,4,0.5,-8),
-        BorderSizePixel = 0, Visible = false}, btn)
-    corner(bar, 2); grad(bar, C.accent, C.accent2, 90)
+        TextXAlignment = Enum.TextXAlignment.Left, AutoButtonColor = false}, sidebar)
+    corner(btn, 9)
+    new("UIPadding", {PaddingLeft = UDim.new(0,12)}, btn)
     local page = new("ScrollingFrame", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, BorderSizePixel = 0,
         CanvasSize = UDim2.new(0,0,0,0), ScrollBarThickness = 3, ScrollBarImageColor3 = C.stroke, Visible = false}, content)
     new("UIListLayout", {Padding = UDim.new(0,6), SortOrder = Enum.SortOrder.LayoutOrder}, page)
-    pad(page, 0, 10, 0, 12)
+    new("UIPadding", {PaddingRight = UDim.new(0,10), PaddingBottom = UDim.new(0,10)}, page)
     local function upd() page.CanvasSize = UDim2.new(0,0,0, page.UIListLayout.AbsoluteContentSize.Y + 12) end
     page.ChildAdded:Connect(upd)
     page.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(upd)
 
-    pages[name] = page; tabBtns[name] = btn; tabBars[name] = bar
-    btn.MouseEnter:Connect(function()
-        if not page.Visible then
-            TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = C.card, TextColor3 = C.txt}):Play()
-        end
-    end)
-    btn.MouseLeave:Connect(function()
-        if not page.Visible then
-            TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = C.side, TextColor3 = C.txtDim}):Play()
-        end
-    end)
+    pages[name] = page; tabBtns[name] = btn
     btn.MouseButton1Click:Connect(function()
         for n, p in pairs(pages) do
-            local on = (n == name)
-            p.Visible = on
-            tabBtns[n].BackgroundColor3 = on and C.card or C.side
-            tabBtns[n].TextColor3 = on and C.txt or C.txtDim
-            tabBars[n].Visible = on
+            p.Visible = (n == name)
+            tabBtns[n].BackgroundColor3 = (n == name) and C.card or C.side
+            tabBtns[n].TextColor3 = (n == name) and C.txt or C.txtDim
         end
     end)
     return page
@@ -809,50 +729,44 @@ local function killPlayer(plr)
     return "echec"
 end
 
---============== déclarations pour le handler de respawn ============
 local stopFly, startFly, applyInvis, godApply, scriptableActive, setScriptable
 
---========================= CONSTRUCTION UI =========================
 local okBuild, err = pcall(function()
 
 --============================== ACCUEIL ============================
 local pHome = addTab("Accueil", 0)
 
-local heroBox = new("Frame", {Size = UDim2.new(1,0,0,54), BackgroundColor3 = C.card, BorderSizePixel = 0}, pHome)
-corner(heroBox, 12); stroke(heroBox, C.accent, 1.2, 0.55)
-grad(heroBox, C.card, C.card2, 25)
-new("TextLabel", {Size = UDim2.new(1,-24,0,20), Position = UDim2.fromOffset(14,8), BackgroundTransparency = 1,
-    Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = C.txt, Text = "Tout est à un clic",
+local heroBox = new("Frame", {Size = UDim2.new(1,0,0,50), BackgroundColor3 = C.card, BorderSizePixel = 0}, pHome)
+corner(heroBox, 10); stroke(heroBox, C.accent, 1)
+new("TextLabel", {Size = UDim2.new(1,-24,0,18), Position = UDim2.fromOffset(12,7), BackgroundTransparency = 1,
+    Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = C.txt, Text = "Tout est à un clic",
     TextXAlignment = Enum.TextXAlignment.Left}, heroBox)
-new("TextLabel", {Size = UDim2.new(1,-24,0,18), Position = UDim2.fromOffset(14,28), BackgroundTransparency = 1,
-    Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = C.txtDim, Text = "F2 ouvre et ferme le panel",
+new("TextLabel", {Size = UDim2.new(1,-24,0,16), Position = UDim2.fromOffset(12,25), BackgroundTransparency = 1,
+    Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = C.txtDim, Text = "F2 ouvre et ferme",
     TextXAlignment = Enum.TextXAlignment.Left}, heroBox)
 
-local grid = new("Frame", {Size = UDim2.new(1,0,0,84), BackgroundTransparency = 1}, pHome)
-new("UIGridLayout", {CellSize = UDim2.new(0.5,-4,0,38), CellPadding = UDim2.fromOffset(8,8)}, grid)
+local grid = new("Frame", {Size = UDim2.new(1,0,0,80), BackgroundTransparency = 1}, pHome)
+new("UIGridLayout", {CellSize = UDim2.new(0.5,-4,0,36), CellPadding = UDim2.fromOffset(8,8)}, grid)
 
 local function gridToggle(text, default, cb)
     local holder = new("Frame", {BackgroundColor3 = C.card, BorderSizePixel = 0}, grid)
-    corner(holder, 10); stroke(holder)
-    new("TextLabel", {Size = UDim2.new(1,-50,1,0), Position = UDim2.fromOffset(13,0),
+    corner(holder, 9); stroke(holder)
+    new("TextLabel", {Size = UDim2.new(1,-50,1,0), Position = UDim2.fromOffset(12,0),
         BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = C.txt,
         Text = text, TextXAlignment = Enum.TextXAlignment.Left}, holder)
     local pill = new("Frame", {Size = UDim2.fromOffset(38,20), Position = UDim2.new(1,-48,0.5,-10),
         BackgroundColor3 = C.card2, BorderSizePixel = 0}, holder)
     corner(pill, 10)
-    local pg = grad(pill, C.accent, C.accent2, 0); pg.Enabled = false
     local knob = new("Frame", {Size = UDim2.fromOffset(16,16), Position = UDim2.new(0,2,0.5,-8),
-        BackgroundColor3 = C.txtDim, BorderSizePixel = 0}, holder)
+        BackgroundColor3 = C.txt, BorderSizePixel = 0}, holder)
     corner(knob, 8)
     local btn = new("TextButton", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = ""}, holder)
     local st = default or false
     local function set(v)
         st = v
-        pg.Enabled = v
-        pill.BackgroundColor3 = v and C.accent or C.card2
-        TweenService:Create(knob, TweenInfo.new(0.16),
-            {Position = v and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8),
-             BackgroundColor3 = v and Color3.new(1,1,1) or C.txtDim}):Play()
+        TweenService:Create(pill, TweenInfo.new(0.15), {BackgroundColor3 = v and C.accent or C.card2}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15),
+            {Position = v and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8)}):Play()
         pcall(cb, v)
     end
     btn.MouseButton1Click:Connect(function() set(not st) end)
@@ -992,19 +906,13 @@ keep(RunService.RenderStepped:Connect(function()
 end))
 
 local killStatus = makeLabel(pHome, "")
-local killBtn = new("TextButton", {Size = UDim2.new(1,0,0,46), BackgroundColor3 = C.red, BorderSizePixel = 0,
-    Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1,1,1),
-    Text = "KILL TOUT LE MONDE", AutoButtonColor = false}, pHome)
-corner(killBtn, 12); stroke(killBtn, C.gold, 1.3, 0.35)
-grad(killBtn, C.red, Color3.fromRGB(180,40,120), 20)
-killBtn.MouseEnter:Connect(function()
-    TweenService:Create(killBtn, TweenInfo.new(0.14), {Size = UDim2.new(1,0,0,48)}):Play()
-end)
-killBtn.MouseLeave:Connect(function()
-    TweenService:Create(killBtn, TweenInfo.new(0.14), {Size = UDim2.new(1,0,0,46)}):Play()
-end)
+local killBtn = makeButton(pHome, "KILL TOUT LE MONDE", function() end, C.red)
+killBtn.Size = UDim2.new(1,0,0,44)
+killBtn.Font = Enum.Font.GothamBold
+killBtn.TextSize = 14
+killBtn.Text = "KILL TOUT LE MONDE"
 
-local optsRow = new("Frame", {Size = UDim2.new(1,0,0,36), BackgroundTransparency = 1}, pHome)
+local optsRow = new("Frame", {Size = UDim2.new(1,0,0,34), BackgroundTransparency = 1}, pHome)
 new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0,6)}, optsRow)
 do
     local function opt(text, key, def)
@@ -1060,7 +968,7 @@ makeTitle(pAim, "Viseur")
 local fovCircle = new("Frame", {Size = UDim2.fromOffset(600,600), Position = UDim2.new(0.5,0,0.5,0),
     AnchorPoint = Vector2.new(0.5,0.5), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false}, aimGui)
 new("UICorner", {CornerRadius = UDim.new(1,0)}, fovCircle)
-stroke(fovCircle, C.accent, 1.2, 0.3)
+stroke(fovCircle, C.accent, 1)
 
 local hud = new("TextLabel", {Size = UDim2.fromOffset(620,18), Position = UDim2.new(0.5,0,0.5,320),
     AnchorPoint = Vector2.new(0.5,0), BackgroundTransparency = 1, Font = Enum.Font.Code, TextSize = 12,
@@ -1211,7 +1119,7 @@ makeButton(pAim, "Diagnostic", function()
         tostring(hookOK), tostring(cap.remote ~= nil), tostring(isMobile),
         tostring(mouseRel ~= nil), table.concat(parts, " ")))
 end)
-makeLabel(pAim, "Snap au tir : chaque clic recale le réticule sur le joueur le plus proche et le tue, même sans viser. Cône à 0 = partout sur la map.")
+makeLabel(pAim, "Snap au tir : chaque clic recale le réticule sur le joueur le plus proche et le tue, même sans viser.")
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -1524,7 +1432,7 @@ end)
 
 --============================== JOUEURS ============================
 local pPlr = addTab("Joueurs", 2)
-local plrScroll = new("ScrollingFrame", {Size = UDim2.new(1,0,0,360), BackgroundTransparency = 1,
+local plrScroll = new("ScrollingFrame", {Size = UDim2.new(1,0,0,340), BackgroundTransparency = 1,
     BorderSizePixel = 0, CanvasSize = UDim2.new(0,0,0,0), ScrollBarThickness = 3,
     ScrollBarImageColor3 = C.stroke}, pPlr)
 new("UIListLayout", {Padding = UDim.new(0,5), SortOrder = Enum.SortOrder.LayoutOrder}, plrScroll)
@@ -1532,11 +1440,11 @@ local rows = {}
 
 local function buildRow(plr)
     local row = new("Frame", {Size = UDim2.new(1,-4,0,40), BackgroundColor3 = C.card, BorderSizePixel = 0}, plrScroll)
-    corner(row, 10); stroke(row)
-    new("TextLabel", {Size = UDim2.new(1,-226,0,16), Position = UDim2.fromOffset(11,5), BackgroundTransparency = 1,
+    corner(row, 9); stroke(row)
+    new("TextLabel", {Size = UDim2.new(1,-220,0,16), Position = UDim2.fromOffset(10,5), BackgroundTransparency = 1,
         Font = Enum.Font.GothamMedium, TextSize = 11, TextColor3 = C.txt, Text = plr.DisplayName,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd}, row)
-    local info = new("TextLabel", {Size = UDim2.new(1,-226,0,14), Position = UDim2.fromOffset(11,20),
+    local info = new("TextLabel", {Size = UDim2.new(1,-220,0,14), Position = UDim2.fromOffset(10,20),
         BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = C.txtDim,
         Text = "@" .. plr.Name, TextXAlignment = Enum.TextXAlignment.Left}, row)
     local function mini(text, x, col, cb)
@@ -1552,9 +1460,9 @@ local function buildRow(plr)
         killB.Text = "..."
         task.spawn(function()
             local res = killPlayer(plr)
-            local mark = ({remote="✔", toucher="✔", physique="⇩", fling="~", local="~", deja="·", echec="✘"})[res] or "?"
+            local mark = ({remote="OK", toucher="OK", physique="P", fling="~", local="~", deja="·", echec="X"})[res] or "?"
             killB.Text = mark
-            killB.TextColor3 = (mark == "✔") and C.green or (mark == "✘") and C.red or C.gold
+            killB.TextColor3 = (mark == "OK") and C.green or (mark == "X") and C.red or C.gold
             task.delay(1.3, function()
                 if killB.Parent then killB.Text = "Kill"; killB.TextColor3 = C.txt end
             end)
@@ -1720,7 +1628,7 @@ makeButton(pTroll, "MODE RAGE (tout activer)", function()
     state.emoteSpam = true; state.chatSpam = true; state.pusher = true
     state.jumpSpam = true; state.soundSpam = true
     local r = hrp(); if r then r.AssemblyAngularVelocity = Vector3.new(0, 30000, 0) end
-    notify("RAGE MODE — ça va chauffer")
+    notify("RAGE MODE")
 end, C.red)
 
 makeTitle(pTroll, "Contact")
@@ -1750,7 +1658,7 @@ makeButton(pTroll, "FLING TOUT LE MONDE", function()
             if onTarget(plr) then task.wait(0.06); flingPlayer(plr); task.wait(0.28) end
         end
     end)
-    notify("Fling all lancé")
+    notify("Fling all")
 end, C.gold)
 
 makeToggle(pTroll, "Aspirateur (aimant)", false, function(v) state.vacuum = v end)
@@ -1777,7 +1685,7 @@ makeButton(pTroll, "TP tout le monde sur moi", function()
 end)
 
 makeTitle(pTroll, "Chat")
-local spamText = "SQL panel|avouez que vous êtes nuls|c'est trop facile|allez on se bouge|skill issue"
+local spamText = "SQL panel|avouez que vous êtes nuls|c'est trop facile|skill issue"
 makeTextBox(pTroll, "Messages séparés par |", spamText, function(t) if t ~= "" then spamText = t end end)
 makeSlider(pTroll, "Intervalle chat (ms)", 300, 4000, 700, function(v) state.chatDelay = v / 1000 end)
 local function chatSend(msg)
@@ -2089,23 +1997,17 @@ makeButton(pSet, "Infinity Yield", function()
 end)
 
 end)
---======================= FIN CONSTRUCTION UI =======================
 
 if not okBuild then
-    notify("Erreur de construction : " .. tostring(err), true)
-    warn("[SQL] build error: " .. tostring(err))
+    notify("Erreur : " .. tostring(err), true)
+    warn("[SQL] " .. tostring(err))
 end
 
 --============================= STARTUP =============================
 setMenu(true)
-local firstTab = tabBtns["Accueil"]
-if firstTab then
-    firstTab.BackgroundColor3 = C.card
-    firstTab.TextColor3 = C.txt
-    tabBars["Accueil"].Visible = true
-end
-local firstPage = pages["Accueil"]
-if firstPage then firstPage.Visible = true end
+pHome.Visible = true
+tabBtns["Accueil"].BackgroundColor3 = C.card
+tabBtns["Accueil"].TextColor3 = C.txt
 
 CAS:BindActionAtPriority("SQLToggle", function(_, st)
     if st == Enum.UserInputState.Begin then
@@ -2135,5 +2037,5 @@ LP.CharacterAdded:Connect(function(c)
     if state.freeze then local r = hrp(); if r then r.Anchored = true end end
 end)
 
-notify("SQL Panel build 17 — F2 ouvre / ferme")
-print("[SQL Panel] build 17")
+notify("SQL Panel build 18 — F2 ouvre / ferme")
+print("[SQL Panel] build 18")
