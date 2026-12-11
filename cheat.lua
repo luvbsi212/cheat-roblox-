@@ -731,6 +731,9 @@ end
 
 local stopFly, startFly, applyInvis, godApply, scriptableActive, setScriptable
 
+-- invSaved déclaré ici (portée fichier) : utilisé par applyInvis/clearInvis ET par CharacterAdded
+local invSaved = {}
+
 local okBuild, err = pcall(function()
 
 --============================== ACCUEIL ============================
@@ -772,7 +775,6 @@ local function gridToggle(text, default, cb)
     btn.MouseButton1Click:Connect(function() set(not st) end)
 end
 
-local invSaved = {}
 local function hideNode(d)
     if invSaved[d] == nil then
         if d:IsA("BasePart") then invSaved[d] = {"P", d.Transparency}
@@ -2005,9 +2007,11 @@ end
 
 --============================= STARTUP =============================
 setMenu(true)
-pHome.Visible = true
-tabBtns["Accueil"].BackgroundColor3 = C.card
-tabBtns["Accueil"].TextColor3 = C.txt
+if pages["Accueil"] then
+    pages["Accueil"].Visible = true
+    tabBtns["Accueil"].BackgroundColor3 = C.card
+    tabBtns["Accueil"].TextColor3 = C.txt
+end
 
 CAS:BindActionAtPriority("SQLToggle", function(_, st)
     if st == Enum.UserInputState.Begin then
